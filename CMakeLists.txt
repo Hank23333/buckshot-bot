@@ -1,0 +1,22 @@
+cmake_minimum_required(VERSION 3.20)
+project(buckshot_discord LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+option(BUILD_DISCORD_BOT "Build Discord adapter (requires installed DPP)" ON)
+add_executable(engine_tests tests.cpp)
+enable_testing()
+add_test(NAME engine_tests COMMAND engine_tests)
+if(BUILD_DISCORD_BOT)
+  find_package(dpp CONFIG QUIET)
+  if(NOT TARGET dpp::dpp)
+    # Some DPP packages provide headers/libraries but no CMake config.
+    find_path(DPP_INCLUDE_DIR NAMES dpp/dpp.h REQUIRED)
+    find_library(DPP_LIBRARY NAMES dpp REQUIRED)
+    add_library(dpp::dpp UNKNOWN IMPORTED)
+    set_target_properties(dpp::dpp PROPERTIES
+      IMPORTED_LOCATION "${DPP_LIBRARY}"
+      INTERFACE_INCLUDE_DIRECTORIES "${DPP_INCLUDE_DIR}")
+  endif()
+  add_executable(buckshot_bot bot.cpp)
+  target_link_libraries(buckshot_bot PRIVATE dpp::dpp)
+endif()
